@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MZA Trading Zone — XAU/USD EMA 12/21 Signal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+
+  <!-- Top Popup Notification Banner -->
+  <div id="alertBanner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 px-6 py-4 rounded-xl shadow-2xl border-2 text-center transition-all duration-300 w-11/12 max-w-md">
+    <div id="alertTitle" class="text-xl font-extrabold tracking-wide"></div>
+    <div id="alertDesc" class="text-sm mt-1 opacity-90"></div>
+    <button onclick="closeBanner()" class="mt-2 text-xs underline opacity-80">Dismiss</button>
+  </div>
+
+  <div class="max-w-5xl mx-auto p-4">
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+      <div>
+        <h1 class="text-2xl font-bold text-amber-400">MZA Trading Zone</h1>
+        <p class="text-xs text-slate-400">XAU/USD (Gold) • EMA 12 &amp; EMA 21 Crossover • Auto-Refresh (60s)</p>
+      </div>
+
+      <!-- Timeframe Selector -->
+      <div class="flex items-center gap-2 bg-slate-900 p-1 rounded-lg border border-slate-800">
+        <button onclick="setTimeframe('5min')" id="btn-5min" class="tf-btn px-4 py-1.5 rounded-md text-sm font-semibold bg-amber-500 text-slate-950">5m</button>
+        <button onclick="setTimeframe('15min')" id="btn-15min" class="tf-btn px-4 py-1.5 rounded-md text-sm font-semibold text-slate-300 hover:bg-slate-800">15m</button>
+        <button onclick="setTimeframe('1h')" id="btn-1h" class="tf-btn px-4 py-1.5 rounded-md text-sm font-semibold text-slate-300 hover:bg-slate-800">1h</button>
+      </div>
+    </div>
+
+    <!-- Signal & Price Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 my-4">
+      <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+        <div class="text-xs text-slate-400">Live Gold Price</div>
+        <div id="livePrice" class="text-2xl font-bold text-white mt-1">--</div>
+      </div>
+
+      <div id="signalCard" class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+        <div class="text-xs text-slate-400">Current Signal</div>
+        <div id="signalText" class="text-2xl font-extrabold text-slate-300 mt-1">LOADING...</div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+        <div class="text-xs text-blue-400">EMA 12 (Fast)</div>
+        <div id="ema12Val" class="text-xl font-bold text-blue-400 mt-1">--</div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+        <div class="text-xs text-orange-400">EMA 21 (Slow)</div>
+        <div id="ema21Val" class="text-xl font-bold text-orange-400 mt-1">--</div>
+      </div>
+    </div>
+
+    <!-- Controls & Status -->
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs text-slate-400">
+      <div id="statusText">Fetching market data...</div>
+      <div class="flex items-center gap-3">
+        <button onclick="enableNotifications()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-md border border-slate-700">
+          🔔 Enable Phone/Browser Notification
+        </button>
+        <button onclick="fetchGoldData()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 px-3 py-1.5 rounded-md border border-amber-500/40">
+          ↻ Refresh Now
+        </button>
+      </div>
+    </div>
+
+    <!-- Chart Container -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-2">
+      <div id="chart" class="w-full h-[420px]"></div>
+    </div>
+
+    <p class="text-[11px] text-slate-500 mt-3 text-center">
+      MZA Trading Zone • Signals are for market analysis and educational purposes only.
+    </p>
+  </div>
+
+  <script>
+    const API_KEY = "f377f66c773f4eefa20bc4ed707f95b3";
+
+    let currentInterval = "5min";
+    let lastNotifiedKey = "";
+
+    const chartContainer = document.getElementById("chart");
+    const chart = LightweightCharts.createChart(chartContainer, {
+      layout: { background: { color: "#0f172a" }, textColor: "#cbd5e1" },
+      grid: { vertLines: { color: "#1e293b" }, horzLines: { color: "#1e293b" } },
+      timeScale: { timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: "#334155" }
+    });
+
+    const candleSeries = chart.addCandlestickSeries({
+      upColor: "#22c55e", downColor: "#ef4444",
+      borderUpColor: "#22c55e", borderDownColor: "#ef4444",
+      wickUpColor: "#22c55e", wickDownColor: "#ef4444"
+    });
+
+    const ema12Series = chart.addLineSeries({ color: "#3b82f6", lineWidth: 2, title: "EMA 12" });
+    const ema21Series = chart.addLineSeries({ color: "#f97316", lineWidth: 2, title: "EMA 21" });
+
+    window.addEventListener("resize", () => {
+      chart.applyOptions({ width: chartContainer.clientWidth });
+    });
+
+    function calculateEMA(data, period) {
+      const k = 2 / (period + 1);
+      let emaArray = [];
+      let prevEma = data[0].close;
+      for (let i = 0; i < data.length; i++) {
+        const ema = i === 0 ? data[i].close : (data[i].close * k) + (prevEma * (1 - k));
+        prevEma = ema;
+        emaArray.push({ time: data[i].time, value: Number(ema.toFixed(2)) });
+      }
+      return emaArray;
+    }
+
+    function playBeep(type) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = type === "BUY" ? 880 : 440;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + 0.6);
+        osc.stop(ctx.currentTime + 0.6);
+      } catch (e) {}
+    }
+
+    function enableNotifications() {
+      if ("Notification" in window) {
+        Notification.requestPermission().then(perm => {
+          alert("Notification permission: " + perm);
+        });
+      }
+    }
+
+    function triggerAlert(signal, price, timeframe, candleTime) {
+      const uniqueKey = `${timeframe}-${signal}-${candleTime}`;
+      if (lastNotifiedKey === uniqueKey) return;
+      lastNotifiedKey = uniqueKey;
+
+      playBeep(signal);
+
+      const banner = document.getElementById("alertBanner");
+      const title = document.getElementById("alertTitle");
+      const desc = document.getElementById("alertDesc");
+
+      banner.classList.remove("hidden", "bg-emerald-950", "border-emerald-400", "text-emerald-200", "bg-rose-950", "border-rose-400", "text-rose-200");
+      if (signal === "BUY") {
+        banner.classList.add("bg-emerald-950", "border-emerald-400", "text-emerald-200");
+        title.innerText = `🟢 MZA TRADING ZONE — BUY (${timeframe.toUpperCase()})`;
+      } else {
+        banner.classList.add("bg-rose-950", "border-rose-400", "text-rose-200");
+        title.innerText = `🔴 MZA TRADING ZONE — SELL (${timeframe.toUpperCase()})`;
+      }
+      desc.innerText = `XAU/USD EMA 12/21 Crossover at Price: $${price}`;
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(`MZA Trading Zone — ${signal} (${timeframe})`, {
+          body: `XAU/USD EMA 12/21 Crossover at $${price}`
+        });
+      }
+    }
+
+    function closeBanner() {
+      document.getElementById("alertBanner").classList.add("hidden");
+    }
+
+    function setTimeframe(tf) {
+      currentInterval = tf;
+      document.querySelectorAll(".tf-btn").forEach(btn => {
+        btn.classList.remove("bg-amber-500", "text-slate-950");
+        btn.classList.add("text-slate-300");
+      });
+      const activeBtn = document.getElementById("btn-" + tf);
+      activeBtn.classList.add("bg-amber-500", "text-slate-950");
+      activeBtn.classList.remove("text-slate-300");
+      fetchGoldData();
+    }
+
+    async function fetchGoldData() {
+      const statusEl = document.getElementById("statusText");
+      statusEl.innerText = `Updating XAU/USD (${currentInterval})...`;
+
+      try {
+        const url = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${currentInterval}&outputsize=100&apikey=${API_KEY}`;
+        const res = await fetch(url);
+        const json = await res.json();
+
+        if (json.status === "error" || !json.values) {
+          statusEl.innerText = "API Error: " + (json.message || "Check API Key");
+          return;
+        }
+
+        const candles = json.values.reverse().map(item => ({
+          time: Math.floor(new Date(item.datetime.replace(" ", "T") + "Z").getTime() / 1000),
+          open: parseFloat(item.open),
+          high: parseFloat(item.high),
+          low: parseFloat(item.low),
+          close: parseFloat(item.close)
+        }));
+
+        const ema12 = calculateEMA(candles, 12);
+        const ema21 = calculateEMA(candles, 21);
+
+        candleSeries.setData(candles);
+        ema12Series.setData(ema12);
+        ema21Series.setData(ema21);
+
+        const lastIdx = candles.length - 1;
+        const prevIdx = candles.length - 2;
+
+        const latestPrice = candles[lastIdx].close.toFixed(2);
+        const curr12 = ema12[lastIdx].value;
+        const curr21 = ema21[lastIdx].value;
+        const prev12 = ema12[prevIdx].value;
+        const prev21 = ema21[prevIdx].value;
+
+        document.getElementById("livePrice").innerText = "$" + latestPrice;
+        document.getElementById("ema12Val").innerText = curr12.toFixed(2);
+        document.getElementById("ema21Val").innerText = curr21.toFixed(2);
+
+        const signalCard = document.getElementById("signalCard");
+        const signalText = document.getElementById("signalText");
+
+        if (prev12 <= prev21 && curr12 > curr21) {
+          signalText.innerText = "🟢 STRONG BUY";
+          signalText.className = "text-2xl font-extrabold text-emerald-400 mt-1";
+          signalCard.className = "bg-emerald-950/60 border border-emerald-500 p-4 rounded-xl";
+          triggerAlert("BUY", latestPrice, currentInterval, candles[lastIdx].time);
+        } else if (prev12 >= prev21 && curr12 < curr21) {
+          signalText.innerText = "🔴 STRONG SELL";
+          signalText.className = "text-2xl font-extrabold text-rose-400 mt-1";
+          signalCard.className = "bg-rose-950/60 border border-rose-500 p-4 rounded-xl";
+          triggerAlert("SELL", latestPrice, currentInterval, candles[lastIdx].time);
+        } else if (curr12 > curr21) {
+          signalText.innerText = "BUY TREND (HOLD)";
+          signalText.className = "text-xl font-bold text-emerald-400 mt-1";
+          signalCard.className = "bg-slate-900 border border-emerald-500/40 p-4 rounded-xl";
+        } else {
+          signalText.innerText = "SELL TREND (HOLD)";
+          signalText.className = "text-xl font-bold text-rose-400 mt-1";
+          signalCard.className = "bg-slate-900 border border-rose-500/40 p-4 rounded-xl";
+        }
+
+        statusEl.innerText = `Last updated: ${new Date().toLocaleTimeString()} • Timeframe: ${currentInterval}`;
+      } catch (err) {
+        statusEl.innerText = "Network error fetching data.";
+      }
+    }
+
+    fetchGoldData();
+    setInterval(fetchGoldData, 60000);
+  </script>
+</body>
+</html>
