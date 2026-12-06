@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MZA Trading Zone — XAU/USD EMA 12/21 Signal</title>
+  <title>MZA Trading Zone — XAU/USD High/Low &amp; TP1–TP5 Ledger</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
 </head>
@@ -16,12 +16,12 @@
     <button onclick="closeBanner()" class="mt-2 text-xs underline opacity-80">Dismiss</button>
   </div>
 
-  <div class="max-w-5xl mx-auto p-4">
+  <div class="max-w-6xl mx-auto p-4 space-y-4">
     <!-- Header -->
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
       <div>
         <h1 class="text-2xl font-bold text-amber-400">MZA Trading Zone</h1>
-        <p class="text-xs text-slate-400">XAU/USD (Gold) • EMA 12 &amp; EMA 21 Crossover • Auto-Refresh (60s)</p>
+        <p class="text-xs text-slate-400">XAU/USD (Gold) • Recent High/Low TP &amp; SL • TP1–TP5 (100–500 Pips) • Mon–Fri Ledger</p>
       </div>
 
       <!-- Timeframe Selector -->
@@ -32,57 +32,130 @@
       </div>
     </div>
 
-    <!-- Signal & Price Cards -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 my-4">
+    <!-- Top Live Price, Last Signal & Floating Pips Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
       <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
         <div class="text-xs text-slate-400">Live Gold Price</div>
         <div id="livePrice" class="text-2xl font-bold text-white mt-1">--</div>
+        <div id="highLowInfo" class="text-[11px] text-slate-400 mt-1">High: -- | Low: --</div>
       </div>
 
       <div id="signalCard" class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
-        <div class="text-xs text-slate-400">Current Signal</div>
-        <div id="signalText" class="text-2xl font-extrabold text-slate-300 mt-1">LOADING...</div>
+        <div class="text-xs text-slate-400">Last Signal</div>
+        <div id="signalText" class="text-xl font-extrabold text-slate-300 mt-1">LOADING...</div>
+        <div id="lastSignalTime" class="text-[11px] text-slate-400 mt-1">Time: --</div>
       </div>
 
       <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
-        <div class="text-xs text-blue-400">EMA 12 (Fast)</div>
-        <div id="ema12Val" class="text-xl font-bold text-blue-400 mt-1">--</div>
+        <div class="text-xs text-slate-400">Last Signal Floating Pips</div>
+        <div id="floatingPips" class="text-2xl font-bold text-slate-200 mt-1">--</div>
+        <div id="entryPriceText" class="text-[11px] text-slate-400 mt-1">Entry: --</div>
       </div>
 
       <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
-        <div class="text-xs text-orange-400">EMA 21 (Slow)</div>
-        <div id="ema21Val" class="text-xl font-bold text-orange-400 mt-1">--</div>
+        <div class="text-xs text-slate-400">High/Low TP &amp; SL</div>
+        <div id="hlTpText" class="text-xs font-semibold text-emerald-400 mt-1">TP (High): --</div>
+        <div id="hlSlText" class="text-xs font-semibold text-rose-400 mt-1">SL (Low): --</div>
+      </div>
+    </div>
+
+    <!-- TP1 to TP5 Targets & Hit Status -->
+    <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="text-sm font-bold text-amber-400">TP Targets (100 to 500 Pips) &amp; Current Hit Status</h2>
+        <span id="highestTpBadge" class="text-xs px-2.5 py-1 rounded bg-slate-800 text-slate-300">Highest TP Hit: None</span>
+      </div>
+      <div id="tpGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+        <!-- Populated dynamically -->
       </div>
     </div>
 
     <!-- Controls & Status -->
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs text-slate-400">
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <div id="statusText">Fetching market data...</div>
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2">
         <button onclick="enableNotifications()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-md border border-slate-700">
-          🔔 Enable Phone/Browser Notification
+          🔔 Enable Alert
         </button>
         <button onclick="fetchGoldData()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 px-3 py-1.5 rounded-md border border-amber-500/40">
           ↻ Refresh Now
         </button>
+        <button onclick="clearLedger()" class="bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 px-3 py-1.5 rounded-md border border-rose-800/60">
+          🗑 Reset Ledger
+        </button>
       </div>
     </div>
 
-    <!-- Chart Container -->
+    <!-- Chart Container (No EMA) -->
     <div class="bg-slate-900 border border-slate-800 rounded-xl p-2">
       <div id="chart" class="w-full h-[420px]"></div>
     </div>
 
-    <p class="text-[11px] text-slate-500 mt-3 text-center">
-      MZA Trading Zone • Signals are for market analysis and educational purposes only.
+    <!-- Weekly Results Summary (Monday to Friday) -->
+    <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+      <h2 class="text-base font-bold text-amber-400 mb-3">Weekly Results (Monday – Friday)</h2>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-slate-950 border border-slate-800 p-3 rounded-lg">
+          <div class="text-xs text-slate-400">Completed Trades</div>
+          <div id="weekTotalTrades" class="text-xl font-bold text-white mt-1">0</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 p-3 rounded-lg">
+          <div class="text-xs text-emerald-400">Total TPs Hit (TP1+ = +)</div>
+          <div id="weekTotalTps" class="text-xl font-bold text-emerald-400 mt-1">0</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 p-3 rounded-lg">
+          <div class="text-xs text-rose-400">Total SLs Hit</div>
+          <div id="weekTotalSls" class="text-xl font-bold text-rose-400 mt-1">0</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 p-3 rounded-lg">
+          <div class="text-xs text-amber-300">Weekly Net Pips</div>
+          <div id="weekTotalPips" class="text-xl font-extrabold text-amber-300 mt-1">0 pips</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Monday to Friday Completed Trades Ledger -->
+    <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="text-base font-bold text-amber-400">Mon–Fri Completed Trades Ledger</h2>
+        <span class="text-xs text-slate-400">Completed trades (TP1+ or SL) auto-add here</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2 px-2">Day / Time</th>
+              <th class="py-2 px-2">TF</th>
+              <th class="py-2 px-2">Side</th>
+              <th class="py-2 px-2">Entry</th>
+              <th class="py-2 px-2">Exit / Ref</th>
+              <th class="py-2 px-2">Outcome</th>
+              <th class="py-2 px-2 text-right">Pips</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody" class="divide-y divide-slate-800/70">
+            <tr>
+              <td colspan="7" class="py-4 text-center text-slate-500">No completed trades logged yet.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <p class="text-[11px] text-slate-500 text-center">
+      MZA Trading Zone • 1 Pip = $0.10 on XAU/USD • Trade with proper risk management.
     </p>
   </div>
 
   <script>
     const API_KEY = "f377f66c773f4eefa20bc4ed707f95b3";
+    const PIP_SIZE = 0.10; // XAU/USD: $0.10 = 1 pip ($1.00 = 10 pips)
+    const STORAGE_KEY = "mza_trading_zone_ledger_v1";
 
     let currentInterval = "5min";
     let lastNotifiedKey = "";
+    let activeTrade = null;
+    let priceLines = [];
 
     const chartContainer = document.getElementById("chart");
     const chart = LightweightCharts.createChart(chartContainer, {
@@ -98,23 +171,28 @@
       wickUpColor: "#22c55e", wickDownColor: "#ef4444"
     });
 
-    const ema12Series = chart.addLineSeries({ color: "#3b82f6", lineWidth: 2, title: "EMA 12" });
-    const ema21Series = chart.addLineSeries({ color: "#f97316", lineWidth: 2, title: "EMA 21" });
-
     window.addEventListener("resize", () => {
       chart.applyOptions({ width: chartContainer.clientWidth });
     });
 
-    function calculateEMA(data, period) {
-      const k = 2 / (period + 1);
-      let emaArray = [];
-      let prevEma = data[0].close;
-      for (let i = 0; i < data.length; i++) {
-        const ema = i === 0 ? data[i].close : (data[i].close * k) + (prevEma * (1 - k));
-        prevEma = ema;
-        emaArray.push({ time: data[i].time, value: Number(ema.toFixed(2)) });
-      }
-      return emaArray;
+    function clearPriceLines() {
+      priceLines.forEach(line => {
+        try { candleSeries.removePriceLine(line); } catch (e) {}
+      });
+      priceLines = [];
+    }
+
+    function addGuideLine(price, color, title, style = LightweightCharts.LineStyle.Dashed) {
+      if (!price || isNaN(price)) return;
+      const line = candleSeries.createPriceLine({
+        price: Number(price.toFixed(2)),
+        color,
+        lineWidth: 1,
+        lineStyle: style,
+        axisLabelVisible: true,
+        title
+      });
+      priceLines.push(line);
     }
 
     function playBeep(type) {
@@ -159,11 +237,11 @@
         banner.classList.add("bg-rose-950", "border-rose-400", "text-rose-200");
         title.innerText = `🔴 MZA TRADING ZONE — SELL (${timeframe.toUpperCase()})`;
       }
-      desc.innerText = `XAU/USD EMA 12/21 Crossover at Price: $${price}`;
+      desc.innerText = `XAU/USD Signal at $${price} • TP1–TP5 (100–500 Pips) Active`;
 
       if ("Notification" in window && Notification.permission === "granted") {
         new Notification(`MZA Trading Zone — ${signal} (${timeframe})`, {
-          body: `XAU/USD EMA 12/21 Crossover at $${price}`
+          body: `XAU/USD Signal at $${price}`
         });
       }
     }
@@ -184,12 +262,149 @@
       fetchGoldData();
     }
 
+    function getLedger() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLedger(entries) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      renderLedgerAndWeekly();
+    }
+
+    function clearLedger() {
+      if (confirm("Reset all Mon–Fri completed trades in the ledger?")) {
+        localStorage.removeItem(STORAGE_KEY);
+        renderLedgerAndWeekly();
+      }
+    }
+
+    function isWeekdayDate(dateObj) {
+      const day = dateObj.getDay(); // 0 = Sun, 1 = Mon ... 5 = Fri, 6 = Sat
+      return day >= 1 && day <= 5;
+    }
+
+    function formatDayTime(dateObj) {
+      const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const dayName = days[dateObj.getDay()];
+      const timeStr = dateObj.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      return `${dayName} • ${timeStr}`;
+    }
+
+    function recordCompletedTrade(tradeObj, outcomeLabel, exitPrice, pipsValue) {
+      const now = new Date();
+      if (!isWeekdayDate(now)) return; // Track Monday to Friday trades
+
+      const entries = getLedger();
+      const alreadyLogged = entries.some(e => e.tradeId === tradeObj.id);
+      if (alreadyLogged) return;
+
+      entries.unshift({
+        tradeId: tradeObj.id,
+        dayTime: formatDayTime(now),
+        tf: tradeObj.tf,
+        side: tradeObj.side,
+        entry: tradeObj.entry.toFixed(2),
+        exit: Number(exitPrice).toFixed(2),
+        outcome: outcomeLabel,
+        pips: Number(pipsValue.toFixed(1)),
+        isTpPlus: pipsValue > 0
+      });
+
+      saveLedger(entries);
+    }
+
+    function renderLedgerAndWeekly() {
+      const entries = getLedger();
+      const tbody = document.getElementById("ledgerBody");
+
+      let tpCount = 0;
+      let slCount = 0;
+      let totalPips = 0;
+
+      entries.forEach(item => {
+        totalPips += item.pips;
+        // Any trade where TP1 was hit is counted as positive (+)
+        if (item.pips > 0) {
+          tpCount += 1;
+        } else {
+          slCount += 1;
+        }
+      });
+
+      document.getElementById("weekTotalTrades").innerText = entries.length;
+      document.getElementById("weekTotalTps").innerText = tpCount;
+      document.getElementById("weekTotalSls").innerText = slCount;
+
+      const pipsEl = document.getElementById("weekTotalPips");
+      const sign = totalPips > 0 ? "+" : "";
+      pipsEl.innerText = `${sign}${totalPips.toFixed(1)} pips`;
+      pipsEl.className = `text-xl font-extrabold mt-1 ${totalPips >= 0 ? "text-emerald-400" : "text-rose-400"}`;
+
+      if (!entries.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-slate-500">No completed trades logged yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = entries.map(row => {
+        const isPos = row.pips > 0;
+        const pipSign = row.pips > 0 ? "+" : "";
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-2.5 px-2 text-slate-300">${row.dayTime}</td>
+            <td class="py-2.5 px-2 text-slate-300">${row.tf}</td>
+            <td class="py-2.5 px-2 font-bold ${row.side === "BUY" ? "text-emerald-400" : "text-rose-400"}">${row.side}</td>
+            <td class="py-2.5 px-2 text-slate-200">$${row.entry}</td>
+            <td class="py-2.5 px-2 text-slate-200">$${row.exit}</td>
+            <td class="py-2.5 px-2">
+              <span class="px-2 py-0.5 rounded text-xs font-semibold ${isPos ? "bg-emerald-950 text-emerald-300 border border-emerald-700/50" : "bg-rose-950 text-rose-300 border border-rose-700/50"}">
+                ${row.outcome}
+              </span>
+            </td>
+            <td class="py-2.5 px-2 text-right font-bold ${isPos ? "text-emerald-400" : "text-rose-400"}">${pipSign}${row.pips.toFixed(1)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderTpCards(entryPrice, side, currentPrice) {
+      const dir = side === "BUY" ? 1 : -1;
+      const targets = [100, 200, 300, 400, 500];
+      let highestHit = 0;
+
+      const html = targets.map((pips, idx) => {
+        const tpPrice = entryPrice + (dir * pips * PIP_SIZE);
+        const isHit = side === "BUY" ? currentPrice >= tpPrice : currentPrice <= tpPrice;
+        if (isHit) highestHit = idx + 1;
+
+        return `
+          <div class="p-3 rounded-lg border ${isHit ? "bg-emerald-950/60 border-emerald-500 text-emerald-200" : "bg-slate-950 border-slate-800 text-slate-300"}">
+            <div class="text-xs font-bold ${isHit ? "text-emerald-300" : "text-amber-400"}">TP${idx + 1} (+${pips} Pips)</div>
+            <div class="text-sm font-extrabold mt-1">$${tpPrice.toFixed(2)}</div>
+            <div class="text-[11px] mt-1 font-semibold ${isHit ? "text-emerald-400" : "text-slate-500"}">
+              ${isHit ? "✅ HIT" : "⏳ Pending"}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("tpGrid").innerHTML = html;
+      const badge = document.getElementById("highestTpBadge");
+      badge.innerText = highestHit > 0 ? `Highest TP Hit: TP${highestHit} (+${highestHit * 100} Pips)` : "Highest TP Hit: None";
+      badge.className = `text-xs px-2.5 py-1 rounded font-semibold ${highestHit > 0 ? "bg-emerald-950 text-emerald-300 border border-emerald-600/50" : "bg-slate-800 text-slate-300"}`;
+
+      return highestHit;
+    }
+
     async function fetchGoldData() {
       const statusEl = document.getElementById("statusText");
       statusEl.innerText = `Updating XAU/USD (${currentInterval})...`;
 
       try {
-        const url = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${currentInterval}&outputsize=100&apikey=${API_KEY}`;
+        const url = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${currentInterval}&outputsize=60&apikey=${API_KEY}`;
         const res = await fetch(url);
         const json = await res.json();
 
@@ -200,61 +415,143 @@
 
         const candles = json.values.reverse().map(item => ({
           time: Math.floor(new Date(item.datetime.replace(" ", "T") + "Z").getTime() / 1000),
+          datetime: item.datetime,
           open: parseFloat(item.open),
           high: parseFloat(item.high),
           low: parseFloat(item.low),
           close: parseFloat(item.close)
         }));
 
-        const ema12 = calculateEMA(candles, 12);
-        const ema21 = calculateEMA(candles, 21);
-
         candleSeries.setData(candles);
-        ema12Series.setData(ema12);
-        ema21Series.setData(ema21);
 
-        const lastIdx = candles.length - 1;
-        const prevIdx = candles.length - 2;
+        // Recent High and Low over last 20 candles (excluding forming candle for structural high/low)
+        const lookback = candles.slice(-21, -1);
+        const recentHigh = Math.max(...lookback.map(c => c.high));
+        const recentLow = Math.min(...lookback.map(c => c.low));
 
-        const latestPrice = candles[lastIdx].close.toFixed(2);
-        const curr12 = ema12[lastIdx].value;
-        const curr21 = ema21[lastIdx].value;
-        const prev12 = ema12[prevIdx].value;
-        const prev21 = ema21[prevIdx].value;
+        const lastCandle = candles[candles.length - 1];
+        const prevCandle = candles[candles.length - 2];
+        const currentPrice = lastCandle.close;
 
-        document.getElementById("livePrice").innerText = "$" + latestPrice;
-        document.getElementById("ema12Val").innerText = curr12.toFixed(2);
-        document.getElementById("ema21Val").innerText = curr21.toFixed(2);
+        document.getElementById("livePrice").innerText = "$" + currentPrice.toFixed(2);
+        document.getElementById("highLowInfo").innerText = `Recent High: $${recentHigh.toFixed(2)} | Low: $${recentLow.toFixed(2)}`;
+
+        // Signal based on breakout / recent high-low structure
+        let detectedSide = null;
+        let signalTimeSec = lastCandle.time;
+
+        if (currentPrice >= recentHigh || prevCandle.close < recentHigh && currentPrice > prevCandle.close) {
+          detectedSide = "BUY";
+        } else if (currentPrice <= recentLow || prevCandle.close > recentLow && currentPrice < prevCandle.close) {
+          detectedSide = "SELL";
+        } else {
+          detectedSide = currentPrice >= ((recentHigh + recentLow) / 2) ? "BUY" : "SELL";
+        }
+
+        // Scan recent candles to find the most recent signal occurrence
+        for (let i = candles.length - 1; i >= 1; i--) {
+          const c = candles[i];
+          const p = candles[i - 1];
+          if (c.high >= recentHigh) {
+            detectedSide = "BUY";
+            signalTimeSec = c.time;
+            break;
+          }
+          if (c.low <= recentLow) {
+            detectedSide = "SELL";
+            signalTimeSec = c.time;
+            break;
+          }
+          if (c.close > p.close && p.close <= ((recentHigh + recentLow) / 2)) {
+            detectedSide = "BUY";
+            signalTimeSec = c.time;
+            break;
+          }
+          if (c.close < p.close && p.close >= ((recentHigh + recentLow) / 2)) {
+            detectedSide = "SELL";
+            signalTimeSec = c.time;
+            break;
+          }
+        }
+
+        const signalDate = new Date(signalTimeSec * 1000);
+        const sigCandleObj = candles.find(c => c.time === signalTimeSec) || lastCandle;
+        const entryPrice = sigCandleObj.close;
+
+        // Recent High & Low assigned as TP & SL according to signal side
+        const hlTp = detectedSide === "BUY" ? recentHigh : recentLow;
+        const hlSl = detectedSide === "BUY" ? recentLow : recentHigh;
+
+        document.getElementById("hlTpText").innerText = `TP (Recent ${detectedSide === "BUY" ? "High" : "Low"}): $${hlTp.toFixed(2)}`;
+        document.getElementById("hlSlText").innerText = `SL (Recent ${detectedSide === "BUY" ? "Low" : "High"}): $${hlSl.toFixed(2)}`;
 
         const signalCard = document.getElementById("signalCard");
         const signalText = document.getElementById("signalText");
-
-        if (prev12 <= prev21 && curr12 > curr21) {
-          signalText.innerText = "🟢 STRONG BUY";
-          signalText.className = "text-2xl font-extrabold text-emerald-400 mt-1";
-          signalCard.className = "bg-emerald-950/60 border border-emerald-500 p-4 rounded-xl";
-          triggerAlert("BUY", latestPrice, currentInterval, candles[lastIdx].time);
-        } else if (prev12 >= prev21 && curr12 < curr21) {
-          signalText.innerText = "🔴 STRONG SELL";
-          signalText.className = "text-2xl font-extrabold text-rose-400 mt-1";
-          signalCard.className = "bg-rose-950/60 border border-rose-500 p-4 rounded-xl";
-          triggerAlert("SELL", latestPrice, currentInterval, candles[lastIdx].time);
-        } else if (curr12 > curr21) {
-          signalText.innerText = "BUY TREND (HOLD)";
-          signalText.className = "text-xl font-bold text-emerald-400 mt-1";
-          signalCard.className = "bg-slate-900 border border-emerald-500/40 p-4 rounded-xl";
+        if (detectedSide === "BUY") {
+          signalText.innerText = "🟢 BUY SIGNAL";
+          signalText.className = "text-xl font-extrabold text-emerald-400 mt-1";
+          signalCard.className = "bg-emerald-950/50 border border-emerald-500/70 p-4 rounded-xl";
         } else {
-          signalText.innerText = "SELL TREND (HOLD)";
-          signalText.className = "text-xl font-bold text-rose-400 mt-1";
-          signalCard.className = "bg-slate-900 border border-rose-500/40 p-4 rounded-xl";
+          signalText.innerText = "🔴 SELL SIGNAL";
+          signalText.className = "text-xl font-extrabold text-rose-400 mt-1";
+          signalCard.className = "bg-rose-950/50 border border-rose-500/70 p-4 rounded-xl";
         }
 
-        statusEl.innerText = `Last updated: ${new Date().toLocaleTimeString()} • Timeframe: ${currentInterval}`;
+        document.getElementById("lastSignalTime").innerText = `Given: ${signalDate.toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })}`;
+        document.getElementById("entryPriceText").innerText = `Entry: $${entryPrice.toFixed(2)}`;
+
+        // Floating pips of last signal
+        const rawDiff = detectedSide === "BUY" ? (currentPrice - entryPrice) : (entryPrice - currentPrice);
+        const floatingPips = rawDiff / PIP_SIZE;
+        const floatEl = document.getElementById("floatingPips");
+        const floatSign = floatingPips > 0 ? "+" : "";
+        floatEl.innerText = `${floatSign}${floatingPips.toFixed(1)} Pips`;
+        floatEl.className = `text-2xl font-bold mt-1 ${floatingPips >= 0 ? "text-emerald-400" : "text-rose-400"}`;
+
+        // Render TP1-TP5 (100-500 pips) and check hit status
+        const highestTpHit = renderTpCards(entryPrice, detectedSide, currentPrice);
+
+        // Track active trade and auto-log completed trade (TP1+ or SL hit) to Mon-Fri ledger
+        const tradeId = `${currentInterval}-${detectedSide}-${signalTimeSec}`;
+        if (!activeTrade || activeTrade.id !== tradeId) {
+          activeTrade = {
+            id: tradeId,
+            tf: currentInterval,
+            side: detectedSide,
+            entry: entryPrice,
+            sl: hlSl,
+            maxTpHit: highestTpHit
+          };
+          triggerAlert(detectedSide, entryPrice.toFixed(2), currentInterval, signalTimeSec);
+        } else if (highestTpHit > activeTrade.maxTpHit) {
+          activeTrade.maxTpHit = highestTpHit;
+        }
+
+        const slHit = detectedSide === "BUY" ? currentPrice <= hlSl : currentPrice >= hlSl;
+        if (slHit && activeTrade.maxTpHit === 0) {
+          const slPips = -Math.abs((entryPrice - hlSl) / PIP_SIZE);
+          recordCompletedTrade(activeTrade, "SL HIT", currentPrice, slPips);
+        } else if (activeTrade.maxTpHit >= 1) {
+          const tpPips = activeTrade.maxTpHit * 100;
+          recordCompletedTrade(activeTrade, `TP${activeTrade.maxTpHit} HIT (+${tpPips}p)`, currentPrice, tpPips);
+        }
+
+        // Draw Recent High/Low TP & SL lines + TP1/TP5 lines on chart (NO EMA)
+        clearPriceLines();
+        addGuideLine(hlTp, "#22c55e", `TP (High/Low): ${hlTp.toFixed(2)}`, LightweightCharts.LineStyle.Solid);
+        addGuideLine(hlSl, "#ef4444", `SL (High/Low): ${hlSl.toFixed(2)}`, LightweightCharts.LineStyle.Solid);
+
+        const dir = detectedSide === "BUY" ? 1 : -1;
+        addGuideLine(entryPrice + dir * 100 * PIP_SIZE, "#34d399", "TP1 (100p)", LightweightCharts.LineStyle.Dotted);
+        addGuideLine(entryPrice + dir * 500 * PIP_SIZE, "#fbbf24", "TP5 (500p)", LightweightCharts.LineStyle.Dotted);
+
+        statusEl.innerText = `Updated: ${new Date().toLocaleTimeString()} • Timeframe: ${currentInterval}`;
       } catch (err) {
         statusEl.innerText = "Network error fetching data.";
       }
     }
 
+    renderLedgerAndWeekly();
     fetchGoldData();
     setInterval(fetchGoldData, 60000);
   </script>
