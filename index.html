@@ -39,7 +39,7 @@
     <!-- Status / Signal Toast Banner -->
     <div id="statusBanner" class="hidden rounded-lg px-4 py-2.5 text-xs sm:text-sm border"></div>
 
-    <!-- Top Summary Row: Latest Signal, Current Week PnL, Last Week PnL, Last Day PnL -->
+    <!-- Top Summary Row -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       <!-- Latest Signal -->
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
@@ -279,7 +279,7 @@
 
     function getDayKeyUTC(unixSeconds) {
       const d = new Date(unixSeconds * 1000);
-      return d.toISOString().slice(0, 10); // YYYY-MM-DD
+      return d.toISOString().slice(0, 10);
     }
 
     function formatTimestamp(unixSeconds) {
@@ -307,12 +307,14 @@
     }
 
     function runMZATradingLogic(candles, fastLen = 12, slowLen = 21, pipSize = 0.1) {
+      const nowSec = Math.floor(Date.now() / 1000) + 120; // small 2-min clock skew buffer
       const cleanedCandles = [];
       const seenTimes = new Set();
+
       for (const c of candles) {
+        if (!c || Number.isNaN(c.time) || c.time > nowSec) continue;
         if (seenTimes.has(c.time)) continue;
         seenTimes.add(c.time);
-        if (c.high === c.low && c.open === c.close) continue;
         cleanedCandles.push(c);
       }
 
@@ -325,9 +327,11 @@
       const markers = [];
       const allTrades = [];
 
-      let prevState = null;
+      const latestCandle = cleanedCandles[cleanedCandles.length - 1];
+      const currentWeekStart = latestCandle ? getWeekStartUTC(latestCandle.time) : 0;
+
+      let prevIsGreen = null;
       let activeTrade = null;
-      const MIN_DIFF = 0.01;
 
       for (let i = 0; i < cleanedCandles.length; i++) {
         const f = fastEma[i];
@@ -336,18 +340,14 @@
 
         if (f === null || s === null) continue;
 
-        const diffEma = f - s;
-        let currentState = prevState;
-        if (diffEma > MIN_DIFF) currentState = "GREEN";
-        else if (diffEma < -MIN_DIFF) currentState = "RED";
-        else if (prevState === null) currentState = diffEma >= 0 ? "GREEN" : "RED";
-
-        const isGreen = currentState === "GREEN";
+        // Exact Pine Script condition: isGreen = fastEma >= slowEma
+        const isGreen = f >= s;
         const color = isGreen ? "#22c55e" : "#ff0000";
 
         fastLineData.push({ time: c.time, value: f, color });
         slowLineData.push({ time: c.time, value: s, color });
 
+        // Track Maximum Move (MFE) while a trade is active
         if (activeTrade) {
           if (activeTrade.type === "BUY") {
             if (c.high > activeTrade.peakPrice) {
@@ -362,49 +362,53 @@
           }
         }
 
-        if (prevState !== null && currentState !== prevState) {
-          const greenStart = currentState === "GREEN";
+        if (prevIsGreen !== null) {
+          const greenStart = isGreen && !prevIsGreen;
+          const redStart = !isGreen && prevIsGreen;
 
-          if (activeTrade) {
-            activeTrade.exitTime = c.time;
-            activeTrade.exitPrice = c.close;
-            activeTrade.status = "CLOSED";
-            const diff =
-              activeTrade.type === "BUY"
-                ? c.close - activeTrade.entryPrice
-                : activeTrade.entryPrice - c.close;
-            activeTrade.netPips = Number((diff / pipSize).toFixed(1));
-            allTrades.push(activeTrade);
+          if (greenStart || redStart) {
+            if (activeTrade) {
+              activeTrade.exitTime = c.time;
+              activeTrade.exitPrice = c.close;
+              activeTrade.status = "CLOSED";
+              const diff =
+                activeTrade.type === "BUY"
+                  ? c.close - activeTrade.entryPrice
+                  : activeTrade.entryPrice - c.close;
+              activeTrade.netPips = Number((diff / pipSize).toFixed(1));
+              allTrades.push(activeTrade);
+            }
+
+            const type = greenStart ? "BUY" : "SELL";
+            activeTrade = {
+              type,
+              entryTime: c.time,
+              entryPrice: c.close,
+              peakPrice: type === "BUY" ? c.high : c.low,
+              maxMovePips: Number(
+                ((type === "BUY" ? c.high - c.close : c.close - c.low) / pipSize).toFixed(1)
+              ),
+              exitTime: null,
+              exitPrice: null,
+              netPips: 0,
+              status: "OPEN",
+            };
+
+            if (c.time >= currentWeekStart) {
+              markers.push({
+                time: c.time,
+                position: type === "BUY" ? "belowBar" : "aboveBar",
+                color: type === "BUY" ? "#22c55e" : "#ff0000",
+                shape: type === "BUY" ? "arrowUp" : "arrowDown",
+                text: type,
+              });
+            }
           }
-
-          const type = greenStart ? "BUY" : "SELL";
-          activeTrade = {
-            type,
-            entryTime: c.time,
-            entryPrice: c.close,
-            peakPrice: type === "BUY" ? c.high : c.low,
-            maxMovePips: Number(
-              ((type === "BUY" ? c.high - c.close : c.close - c.low) / pipSize).toFixed(1)
-            ),
-            exitTime: null,
-            exitPrice: null,
-            netPips: 0,
-            status: "OPEN",
-          };
-
-          markers.push({
-            time: c.time,
-            position: type === "BUY" ? "belowBar" : "aboveBar",
-            color: type === "BUY" ? "#22c55e" : "#ff0000",
-            shape: type === "BUY" ? "arrowUp" : "arrowDown",
-            text: type,
-          });
         }
 
-        prevState = currentState;
+        prevIsGreen = isGreen;
       }
 
-      const latestCandle = cleanedCandles[cleanedCandles.length - 1] || candles[candles.length - 1];
       if (activeTrade && latestCandle) {
         activeTrade.exitTime = latestCandle.time;
         activeTrade.exitPrice = latestCandle.close;
@@ -416,8 +420,6 @@
         allTrades.push(activeTrade);
       }
 
-      // Current Week vs Last Week
-      const currentWeekStart = latestCandle ? getWeekStartUTC(latestCandle.time) : 0;
       const lastWeekStart = currentWeekStart - 7 * 86400;
 
       const weeklyTrades = allTrades.filter((t) => t.entryTime >= currentWeekStart);
@@ -425,8 +427,8 @@
         (t) => t.entryTime >= lastWeekStart && t.entryTime < currentWeekStart
       );
 
-      // Last Day (most recent trading day in candles)
-      const uniqueDays = [...new Set(cleanedCandles.map((c) => getDayKeyUTC(c.time)))];
+      const weekCandles = cleanedCandles.filter((c) => c.time >= currentWeekStart);
+      const uniqueDays = [...new Set(weekCandles.map((c) => getDayKeyUTC(c.time)))];
       const lastDayKey = uniqueDays.length > 0 ? uniqueDays[uniqueDays.length - 1] : null;
       const lastDayTrades = lastDayKey
         ? allTrades.filter((t) => getDayKeyUTC(t.entryTime) === lastDayKey)
@@ -444,7 +446,9 @@
           ...summarizeTrades(lastDayTrades),
           dayLabel: lastDayKey || "--",
         },
-        latestSignal: allTrades.length > 0 ? allTrades[allTrades.length - 1] : null,
+        latestSignal: weeklyTrades.length > 0
+          ? weeklyTrades[weeklyTrades.length - 1]
+          : (allTrades.length > 0 ? allTrades[allTrades.length - 1] : null),
       };
     }
 
@@ -549,26 +553,22 @@
         triggerSignalNotification(sig, tfLabel);
       }
 
-      // Current Week Summary
       const w = result.weeklySummary;
       setPnlText(document.getElementById("weeklyTotalPnl"), w.totalPnlPips);
       document.getElementById("weeklyStatsSub").textContent =
         `${w.wins}W / ${w.losses}L • Max: +${w.totalMaxMovePips} pips`;
       document.getElementById("weeklyTradeCount").textContent = `${w.count} Trades`;
 
-      // Last Week Summary
       const lw = result.lastWeekSummary;
       setPnlText(document.getElementById("lastWeekTotalPnl"), lw.totalPnlPips);
       document.getElementById("lastWeekStatsSub").textContent =
         `${lw.count} Trades (${lw.wins}W/${lw.losses}L) • Max: +${lw.totalMaxMovePips}p`;
 
-      // Last Day Summary
       const ld = result.lastDaySummary;
       setPnlText(document.getElementById("lastDayTotalPnl"), ld.totalPnlPips);
       document.getElementById("lastDayStatsSub").textContent =
         `${ld.dayLabel} (${ld.count}T) • Max: +${ld.totalMaxMovePips}p`;
 
-      // Weekly Trades Ledger Table
       const tbody = document.getElementById("weeklyTradesBody");
       if (result.weeklyTrades.length === 0) {
         tbody.innerHTML = `
