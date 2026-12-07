@@ -134,6 +134,10 @@
     const SYMBOL = "XAU/USD";
     const PIP_SIZE = 0.1; // $0.10 = 1 pip for XAU/USD
 
+    // Noise filters to prevent fake signals in flat/choppy markets
+    const MIN_EMA_SPREAD_PRICE = 1.5; // $1.50 (15 pips) minimum EMA separation for real crossover
+    const MIN_CANDLE_RANGE_PRICE = 0.5; // $0.50 (5 pips) minimum candle high-low move
+
     let alertsEnabled = false;
     let lastNotifiedSignalKey = null;
 
@@ -307,7 +311,7 @@
     }
 
     function runMZATradingLogic(candles, fastLen = 12, slowLen = 21, pipSize = 0.1) {
-      const nowSec = Math.floor(Date.now() / 1000) + 120; // small 2-min clock skew buffer
+      const nowSec = Math.floor(Date.now() / 1000) + 120;
       const cleanedCandles = [];
       const seenTimes = new Set();
 
@@ -330,7 +334,7 @@
       const latestCandle = cleanedCandles[cleanedCandles.length - 1];
       const currentWeekStart = latestCandle ? getWeekStartUTC(latestCandle.time) : 0;
 
-      let prevIsGreen = null;
+      let confirmedTrend = null; // "BUY" or "SELL"
       let activeTrade = null;
 
       for (let i = 0; i < cleanedCandles.length; i++) {
@@ -340,10 +344,20 @@
 
         if (f === null || s === null) continue;
 
-        // Exact Pine Script condition: isGreen = fastEma >= slowEma
-        const isGreen = f >= s;
-        const color = isGreen ? "#22c55e" : "#ff0000";
+        const spread = f - s;
+        const candleRange = c.high - c.low;
 
+        // Determine confirmed trend only when spread exceeds noise threshold
+        let candidateTrend = confirmedTrend;
+        if (spread >= MIN_EMA_SPREAD_PRICE && candleRange >= MIN_CANDLE_RANGE_PRICE) {
+          candidateTrend = "BUY";
+        } else if (spread <= -MIN_EMA_SPREAD_PRICE && candleRange >= MIN_CANDLE_RANGE_PRICE) {
+          candidateTrend = "SELL";
+        } else if (confirmedTrend === null) {
+          candidateTrend = spread >= 0 ? "BUY" : "SELL";
+        }
+
+        const color = candidateTrend === "BUY" ? "#22c55e" : "#ff0000";
         fastLineData.push({ time: c.time, value: f, color });
         slowLineData.push({ time: c.time, value: s, color });
 
@@ -362,51 +376,45 @@
           }
         }
 
-        if (prevIsGreen !== null) {
-          const greenStart = isGreen && !prevIsGreen;
-          const redStart = !isGreen && prevIsGreen;
+        if (confirmedTrend !== null && candidateTrend !== confirmedTrend) {
+          if (activeTrade) {
+            activeTrade.exitTime = c.time;
+            activeTrade.exitPrice = c.close;
+            activeTrade.status = "CLOSED";
+            const diff =
+              activeTrade.type === "BUY"
+                ? c.close - activeTrade.entryPrice
+                : activeTrade.entryPrice - c.close;
+            activeTrade.netPips = Number((diff / pipSize).toFixed(1));
+            allTrades.push(activeTrade);
+          }
 
-          if (greenStart || redStart) {
-            if (activeTrade) {
-              activeTrade.exitTime = c.time;
-              activeTrade.exitPrice = c.close;
-              activeTrade.status = "CLOSED";
-              const diff =
-                activeTrade.type === "BUY"
-                  ? c.close - activeTrade.entryPrice
-                  : activeTrade.entryPrice - c.close;
-              activeTrade.netPips = Number((diff / pipSize).toFixed(1));
-              allTrades.push(activeTrade);
-            }
+          activeTrade = {
+            type: candidateTrend,
+            entryTime: c.time,
+            entryPrice: c.close,
+            peakPrice: candidateTrend === "BUY" ? c.high : c.low,
+            maxMovePips: Number(
+              ((candidateTrend === "BUY" ? c.high - c.close : c.close - c.low) / pipSize).toFixed(1)
+            ),
+            exitTime: null,
+            exitPrice: null,
+            netPips: 0,
+            status: "OPEN",
+          };
 
-            const type = greenStart ? "BUY" : "SELL";
-            activeTrade = {
-              type,
-              entryTime: c.time,
-              entryPrice: c.close,
-              peakPrice: type === "BUY" ? c.high : c.low,
-              maxMovePips: Number(
-                ((type === "BUY" ? c.high - c.close : c.close - c.low) / pipSize).toFixed(1)
-              ),
-              exitTime: null,
-              exitPrice: null,
-              netPips: 0,
-              status: "OPEN",
-            };
-
-            if (c.time >= currentWeekStart) {
-              markers.push({
-                time: c.time,
-                position: type === "BUY" ? "belowBar" : "aboveBar",
-                color: type === "BUY" ? "#22c55e" : "#ff0000",
-                shape: type === "BUY" ? "arrowUp" : "arrowDown",
-                text: type,
-              });
-            }
+          if (c.time >= currentWeekStart) {
+            markers.push({
+              time: c.time,
+              position: candidateTrend === "BUY" ? "belowBar" : "aboveBar",
+              color: candidateTrend === "BUY" ? "#22c55e" : "#ff0000",
+              shape: candidateTrend === "BUY" ? "arrowUp" : "arrowDown",
+              text: candidateTrend,
+            });
           }
         }
 
-        prevIsGreen = isGreen;
+        confirmedTrend = candidateTrend;
       }
 
       if (activeTrade && latestCandle) {
