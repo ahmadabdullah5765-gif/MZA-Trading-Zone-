@@ -3,101 +3,107 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MZA Trading Zone — XAU/USD EMA 12/21 Ledger & Alerts</title>
+  <title>MZA Trading Zone — Weekly Trade Result & Image Export</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
 
   <!-- Top Header -->
-  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-20">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-lg sm:text-xl font-bold tracking-tight text-amber-400">
           MZA Trading Zone
         </h1>
-        <p class="text-xs text-slate-400">XAU/USD • EMA 12 / 21 Signals, Ledger & Pips PnL</p>
+        <p class="text-xs text-slate-400">Weekly Trade Result Entry, PnL Record & Picture Download</p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <select id="timeframeSelect" class="bg-slate-800 border border-slate-700 text-slate-100 text-xs sm:text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-amber-400">
-          <option value="5min">5M</option>
-          <option value="15min" selected>15M</option>
-        </select>
-        <button id="notifyBtn" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-medium text-xs sm:text-sm px-3 py-1.5 rounded-lg transition">
-          Alerts: Off
+        <button id="downloadPngBtn" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-lg transition cursor-pointer">
+          Download Picture
         </button>
-        <button id="refreshBtn" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs sm:text-sm px-3.5 py-1.5 rounded-lg transition">
-          Refresh
+        <button id="clearWeekBtn" class="bg-slate-800 hover:bg-red-950/70 border border-slate-700 hover:border-red-700 text-slate-300 hover:text-red-200 text-xs sm:text-sm px-3 py-2 rounded-lg transition cursor-pointer">
+          Clear Week
         </button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-4 py-5 space-y-5">
+  <main class="max-w-5xl mx-auto px-4 py-5 space-y-5">
 
-    <!-- Status / Signal Toast Banner -->
-    <div id="statusBanner" class="hidden rounded-lg px-4 py-2.5 text-xs sm:text-sm border"></div>
-
-    <!-- Top Summary Row -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-      <!-- Latest Signal -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <div class="flex items-center justify-between">
-          <p class="text-xs text-slate-400">Latest Signal</p>
-          <span id="latestSignalRunningPips" class="text-xs font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">0.0 pips</span>
-        </div>
-        <div class="mt-1 flex items-baseline gap-2">
-          <span id="latestSignalType" class="text-2xl font-extrabold text-slate-200">--</span>
-          <span id="latestSignalTime" class="text-[11px] text-slate-400">--</span>
-        </div>
-        <div class="mt-2 pt-2 border-t border-slate-800/80 flex justify-between text-xs">
-          <span class="text-slate-400">Entry: <strong id="latestSignalEntry" class="text-slate-100 font-mono">--</strong></span>
-          <span class="text-slate-400">Live: <strong id="latestSignalLive" class="text-amber-400 font-mono">--</strong></span>
-        </div>
-      </div>
-
-      <!-- Current Week Total PnL -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <p class="text-xs text-slate-400">Current Week PnL (Pips)</p>
-        <p id="weeklyTotalPnl" class="mt-1 text-2xl font-extrabold text-emerald-400">0.0 pips</p>
-        <p id="weeklyStatsSub" class="text-[11px] text-slate-400 mt-1">0W / 0L • Max: +0.0 pips</p>
-      </div>
-
-      <!-- Last Week Total PnL -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <p class="text-xs text-slate-400">Last Week Total PnL (Pips)</p>
-        <p id="lastWeekTotalPnl" class="mt-1 text-2xl font-extrabold text-slate-200">0.0 pips</p>
-        <p id="lastWeekStatsSub" class="text-[11px] text-slate-400 mt-1">0 Trades • Max: +0.0 pips</p>
-      </div>
-
-      <!-- Last Day Total PnL -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <p class="text-xs text-slate-400">Last Day Total PnL (Pips)</p>
-        <p id="lastDayTotalPnl" class="mt-1 text-2xl font-extrabold text-slate-200">0.0 pips</p>
-        <p id="lastDayStatsSub" class="text-[11px] text-slate-400 mt-1">-- • Max: +0.0 pips</p>
-      </div>
-    </section>
-
-    <!-- Chart Section -->
-    <section class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-      <div class="flex flex-wrap items-center justify-between gap-2 px-1 pb-2 text-xs text-slate-400">
-        <span id="chartTitleLabel">XAU/USD (15M) • EMA 12 (Thin) & EMA 21 (Thick)</span>
-        <span id="emaStateText" class="font-medium text-slate-300">1 Pip = $0.10</span>
-      </div>
-      <div id="chartContainer" class="w-full h-[350px] sm:h-[420px] rounded-lg overflow-hidden"></div>
-    </section>
-
-    <!-- Weekly Trades Ledger -->
-    <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-      <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+    <!-- Quick Trade Result Entry Form -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+      <h2 class="text-sm sm:text-base font-bold text-slate-100 mb-3">Enter Trade Result</h2>
+      <form id="tradeForm" class="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <div>
-          <h2 class="text-sm sm:text-base font-bold text-slate-100">Weekly Trades Ledger</h2>
-          <p class="text-xs text-slate-400">Poore hafte ki trades: Entry, Peak, Max Move aur Net PnL (Pips)</p>
+          <label class="block text-[11px] text-slate-400 mb-1">Side</label>
+          <select id="sideInput" class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-xs sm:text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-amber-400">
+            <option value="BUY">BUY</option>
+            <option value="SELL">SELL</option>
+          </select>
         </div>
-        <span id="weeklyTradeCount" class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-md">
-          0 Trades
-        </span>
+
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Result (Pips)</label>
+          <input id="pipsInput" type="number" step="0.1" required placeholder="+25 or -12"
+            class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-xs sm:text-sm rounded-lg px-3 py-2 font-mono focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Max Move (Pips)</label>
+          <input id="maxMoveInput" type="number" step="0.1" min="0" placeholder="e.g. 40"
+            class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-xs sm:text-sm rounded-lg px-3 py-2 font-mono focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Note (Optional)</label>
+          <input id="noteInput" type="text" placeholder="Gold 15M / NY"
+            class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-xs sm:text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div class="col-span-2 sm:col-span-1 flex items-end">
+          <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm py-2 px-4 rounded-lg transition cursor-pointer">
+            + Add Result
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Weekly Summary Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs text-slate-400">Weekly Total PnL</p>
+        <p id="totalPnlDisplay" class="mt-1 text-2xl font-extrabold text-emerald-400">0.0 pips</p>
+        <p id="weekRangeDisplay" class="text-[11px] text-slate-500 mt-1">Current Week</p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs text-slate-400">Total Max Move</p>
+        <p id="totalMaxMoveDisplay" class="mt-1 text-2xl font-extrabold text-amber-400">+0.0 pips</p>
+        <p class="text-[11px] text-slate-500 mt-1">Peak move across trades</p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs text-slate-400">Win Rate</p>
+        <p id="winRateDisplay" class="mt-1 text-2xl font-extrabold text-slate-100">0%</p>
+        <p id="winLossDisplay" class="text-[11px] text-slate-500 mt-1">0W / 0L</p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs text-slate-400">Total Trades</p>
+        <p id="totalTradesDisplay" class="mt-1 text-2xl font-extrabold text-slate-100">0</p>
+        <p class="text-[11px] text-slate-500 mt-1">Logged this week</p>
+      </div>
+    </section>
+
+    <!-- Weekly Record Ledger -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-100">Weekly Trades Record</h2>
+          <p class="text-xs text-slate-400">Is hafte ki tamam entered trades ka record</p>
+        </div>
+        <span id="ledgerBadge" class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-md">0 Trades</span>
       </div>
 
       <div class="overflow-x-auto">
@@ -105,19 +111,17 @@
           <thead>
             <tr class="bg-slate-800/60 text-slate-400 text-[11px] uppercase tracking-wider">
               <th class="py-2.5 px-3">#</th>
-              <th class="py-2.5 px-3">Signal</th>
-              <th class="py-2.5 px-3">Entry Time</th>
-              <th class="py-2.5 px-3">Entry Price</th>
-              <th class="py-2.5 px-3">Peak Price</th>
+              <th class="py-2.5 px-3">Time</th>
+              <th class="py-2.5 px-3">Side</th>
+              <th class="py-2.5 px-3">Result</th>
               <th class="py-2.5 px-3">Max Move</th>
-              <th class="py-2.5 px-3">Exit / Live</th>
-              <th class="py-2.5 px-3">Net PnL</th>
-              <th class="py-2.5 px-3">Status</th>
+              <th class="py-2.5 px-3">Note</th>
+              <th class="py-2.5 px-3 text-right">Action</th>
             </tr>
           </thead>
-          <tbody id="weeklyTradesBody" class="divide-y divide-slate-800">
+          <tbody id="tradesTableBody" class="divide-y divide-slate-800">
             <tr>
-              <td colspan="9" class="py-6 text-center text-slate-500">Loading market data...</td>
+              <td colspan="7" class="py-6 text-center text-slate-500">Abhi koi trade enter nahi ki gayi.</td>
             </tr>
           </tbody>
         </table>
@@ -127,495 +131,112 @@
   </main>
 
   <script>
-    // ==========================================
-    // API & SETTINGS
-    // ==========================================
-    const API_KEY = "f377f66c773f4eefa20bc4ed707f95b3";
-    const SYMBOL = "XAU/USD";
-    const PIP_SIZE = 0.1; // $0.10 = 1 pip for XAU/USD
+    const STORAGE_KEY = "mza_weekly_trade_results_v1";
 
-    // Noise filters to prevent fake signals in flat/choppy markets
-    const MIN_EMA_SPREAD_PRICE = 1.5; // $1.50 (15 pips) minimum EMA separation for real crossover
-    const MIN_CANDLE_RANGE_PRICE = 0.5; // $0.50 (5 pips) minimum candle high-low move
+    function getMondayTimestamp(date = new Date()) {
+      const d = new Date(date);
+      const day = d.getDay(); // 0 = Sun, 1 = Mon
+      const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+      d.setDate(diff);
+      d.setHours(0, 0, 0, 0);
+      return d.getTime();
+    }
 
-    let alertsEnabled = false;
-    let lastNotifiedSignalKey = null;
-
-    // ==========================================
-    // NOTIFICATION & SOUND ALERT HELPERS
-    // ==========================================
-    function playAlertTone(isBuy) {
+    function loadTrades() {
       try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.value = isBuy ? 880 : 520;
-        gain.gain.value = 0.12;
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        setTimeout(() => {
-          osc.stop();
-          ctx.close();
-        }, 220);
-      } catch (_) {}
-    }
-
-    async function toggleNotifications() {
-      const btn = document.getElementById("notifyBtn");
-      if (!alertsEnabled) {
-        if ("Notification" in window && Notification.permission === "default") {
-          await Notification.requestPermission();
-        }
-        alertsEnabled = true;
-        btn.textContent = "Alerts: On";
-        btn.className =
-          "bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-semibold text-xs sm:text-sm px-3 py-1.5 rounded-lg transition";
-        playAlertTone(true);
-      } else {
-        alertsEnabled = false;
-        btn.textContent = "Alerts: Off";
-        btn.className =
-          "bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-medium text-xs sm:text-sm px-3 py-1.5 rounded-lg transition";
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        const mondayTs = getMondayTimestamp();
+        // Keep only current week's trades
+        const currentWeek = parsed.filter((t) => t.timestamp >= mondayTs);
+        return currentWeek;
+      } catch (_) {
+        return [];
       }
     }
 
-    function triggerSignalNotification(sig, tfLabel) {
-      if (!sig) return;
-      const key = `${sig.type}_${sig.entryTime}_${tfLabel}`;
-      if (key === lastNotifiedSignalKey) return;
-      lastNotifiedSignalKey = key;
-
-      const msg = `${sig.type} Signal on XAU/USD (${tfLabel}) @ $${sig.entryPrice.toFixed(2)}`;
-      showBanner(msg, sig.type === "SELL");
-
-      if (alertsEnabled) {
-        playAlertTone(sig.type === "BUY");
-        if ("Notification" in window && Notification.permission === "granted") {
-          new Notification("MZA Trading Zone — Signal Alert", {
-            body: msg,
-          });
-        }
-      }
+    function saveTrades(trades) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(trades));
     }
 
-    // ==========================================
-    // CHART INITIALIZATION
-    // ==========================================
-    const chartContainer = document.getElementById("chartContainer");
-    const chart = LightweightCharts.createChart(chartContainer, {
-      layout: {
-        background: { type: "solid", color: "#0f172a" },
-        textColor: "#cbd5e1",
-      },
-      grid: {
-        vertLines: { color: "#1e293b" },
-        horzLines: { color: "#1e293b" },
-      },
-      crosshair: {
-        mode: LightweightCharts.CrosshairMode.Normal,
-      },
-      rightPriceScale: {
-        borderColor: "#334155",
-      },
-      timeScale: {
-        borderColor: "#334155",
-        timeVisible: true,
-        secondsVisible: false,
-      },
-    });
-
-    const candleSeries = chart.addCandlestickSeries({
-      upColor: "#22c55e",
-      downColor: "#ef4444",
-      borderVisible: false,
-      wickUpColor: "#22c55e",
-      wickDownColor: "#ef4444",
-    });
-
-    const fastEmaSeries = chart.addLineSeries({
-      lineWidth: 1,
-      priceLineVisible: false,
-      lastValueVisible: false,
-    });
-
-    const slowEmaSeries = chart.addLineSeries({
-      lineWidth: 2,
-      priceLineVisible: false,
-      lastValueVisible: false,
-    });
-
-    window.addEventListener("resize", () => {
-      chart.applyOptions({ width: chartContainer.clientWidth });
-    });
-
-    // ==========================================
-    // EMA, LEDGER & PERIOD PNL CALCULATIONS
-    // ==========================================
-    function calculateEMA(closes, period) {
-      const result = new Array(closes.length).fill(null);
-      if (closes.length < period) return result;
-
-      const k = 2 / (period + 1);
-      let sum = 0;
-      for (let i = 0; i < period; i++) sum += closes[i];
-
-      let ema = sum / period;
-      result[period - 1] = ema;
-
-      for (let i = period; i < closes.length; i++) {
-        ema = closes[i] * k + ema * (1 - k);
-        result[i] = ema;
-      }
-      return result;
+    function formatPips(val) {
+      const num = Number(val) || 0;
+      return `${num >= 0 ? "+" : ""}${num.toFixed(1)} pips`;
     }
 
-    function getWeekStartUTC(unixSeconds) {
-      const d = new Date(unixSeconds * 1000);
-      const day = d.getUTCDay(); // 0 = Sun, 1 = Mon
-      const diff = d.getUTCDate() - day + (day === 0 ? -6 : 1);
-      d.setUTCDate(diff);
-      d.setUTCHours(0, 0, 0, 0);
-      return Math.floor(d.getTime() / 1000);
-    }
-
-    function getDayKeyUTC(unixSeconds) {
-      const d = new Date(unixSeconds * 1000);
-      return d.toISOString().slice(0, 10);
-    }
-
-    function formatTimestamp(unixSeconds) {
-      const d = new Date(unixSeconds * 1000);
-      return d.toLocaleString("en-GB", {
-        month: "short",
-        day: "2-digit",
+    function formatTime(ts) {
+      return new Date(ts).toLocaleString("en-GB", {
+        weekday: "short",
         hour: "2-digit",
         minute: "2-digit",
       });
     }
 
-    function summarizeTrades(trades) {
-      const totalPnlPips = Number(trades.reduce((acc, t) => acc + t.netPips, 0).toFixed(1));
-      const totalMaxMovePips = Number(trades.reduce((acc, t) => acc + t.maxMovePips, 0).toFixed(1));
-      const wins = trades.filter((t) => t.netPips > 0).length;
-      const losses = trades.filter((t) => t.netPips <= 0).length;
-      return {
-        count: trades.length,
-        wins,
-        losses,
-        totalPnlPips,
-        totalMaxMovePips,
-      };
+    function getWeeklyStats(trades) {
+      const totalPnl = Number(trades.reduce((sum, t) => sum + Number(t.pips || 0), 0).toFixed(1));
+      const totalMaxMove = Number(trades.reduce((sum, t) => sum + Number(t.maxMove || 0), 0).toFixed(1));
+      const wins = trades.filter((t) => Number(t.pips) > 0).length;
+      const losses = trades.filter((t) => Number(t.pips) < 0).length;
+      const winRate = trades.length > 0 ? Math.round((wins / trades.length) * 100) : 0;
+      return { totalPnl, totalMaxMove, wins, losses, winRate, count: trades.length };
     }
 
-    function runMZATradingLogic(candles, fastLen = 12, slowLen = 21, pipSize = 0.1) {
-      const nowSec = Math.floor(Date.now() / 1000) + 120;
-      const cleanedCandles = [];
-      const seenTimes = new Set();
+    function renderAll() {
+      const trades = loadTrades();
+      const stats = getWeeklyStats(trades);
 
-      for (const c of candles) {
-        if (!c || Number.isNaN(c.time) || c.time > nowSec) continue;
-        if (seenTimes.has(c.time)) continue;
-        seenTimes.add(c.time);
-        cleanedCandles.push(c);
-      }
-
-      const closes = cleanedCandles.map((c) => c.close);
-      const fastEma = calculateEMA(closes, fastLen);
-      const slowEma = calculateEMA(closes, slowLen);
-
-      const fastLineData = [];
-      const slowLineData = [];
-      const markers = [];
-      const allTrades = [];
-
-      const latestCandle = cleanedCandles[cleanedCandles.length - 1];
-      const currentWeekStart = latestCandle ? getWeekStartUTC(latestCandle.time) : 0;
-
-      let confirmedTrend = null; // "BUY" or "SELL"
-      let activeTrade = null;
-
-      for (let i = 0; i < cleanedCandles.length; i++) {
-        const f = fastEma[i];
-        const s = slowEma[i];
-        const c = cleanedCandles[i];
-
-        if (f === null || s === null) continue;
-
-        const spread = f - s;
-        const candleRange = c.high - c.low;
-
-        // Determine confirmed trend only when spread exceeds noise threshold
-        let candidateTrend = confirmedTrend;
-        if (spread >= MIN_EMA_SPREAD_PRICE && candleRange >= MIN_CANDLE_RANGE_PRICE) {
-          candidateTrend = "BUY";
-        } else if (spread <= -MIN_EMA_SPREAD_PRICE && candleRange >= MIN_CANDLE_RANGE_PRICE) {
-          candidateTrend = "SELL";
-        } else if (confirmedTrend === null) {
-          candidateTrend = spread >= 0 ? "BUY" : "SELL";
-        }
-
-        const color = candidateTrend === "BUY" ? "#22c55e" : "#ff0000";
-        fastLineData.push({ time: c.time, value: f, color });
-        slowLineData.push({ time: c.time, value: s, color });
-
-        // Track Maximum Move (MFE) while a trade is active
-        if (activeTrade) {
-          if (activeTrade.type === "BUY") {
-            if (c.high > activeTrade.peakPrice) {
-              activeTrade.peakPrice = c.high;
-              activeTrade.maxMovePips = Number(((c.high - activeTrade.entryPrice) / pipSize).toFixed(1));
-            }
-          } else {
-            if (c.low < activeTrade.peakPrice) {
-              activeTrade.peakPrice = c.low;
-              activeTrade.maxMovePips = Number(((activeTrade.entryPrice - c.low) / pipSize).toFixed(1));
-            }
-          }
-        }
-
-        if (confirmedTrend !== null && candidateTrend !== confirmedTrend) {
-          if (activeTrade) {
-            activeTrade.exitTime = c.time;
-            activeTrade.exitPrice = c.close;
-            activeTrade.status = "CLOSED";
-            const diff =
-              activeTrade.type === "BUY"
-                ? c.close - activeTrade.entryPrice
-                : activeTrade.entryPrice - c.close;
-            activeTrade.netPips = Number((diff / pipSize).toFixed(1));
-            allTrades.push(activeTrade);
-          }
-
-          activeTrade = {
-            type: candidateTrend,
-            entryTime: c.time,
-            entryPrice: c.close,
-            peakPrice: candidateTrend === "BUY" ? c.high : c.low,
-            maxMovePips: Number(
-              ((candidateTrend === "BUY" ? c.high - c.close : c.close - c.low) / pipSize).toFixed(1)
-            ),
-            exitTime: null,
-            exitPrice: null,
-            netPips: 0,
-            status: "OPEN",
-          };
-
-          if (c.time >= currentWeekStart) {
-            markers.push({
-              time: c.time,
-              position: candidateTrend === "BUY" ? "belowBar" : "aboveBar",
-              color: candidateTrend === "BUY" ? "#22c55e" : "#ff0000",
-              shape: candidateTrend === "BUY" ? "arrowUp" : "arrowDown",
-              text: candidateTrend,
-            });
-          }
-        }
-
-        confirmedTrend = candidateTrend;
-      }
-
-      if (activeTrade && latestCandle) {
-        activeTrade.exitTime = latestCandle.time;
-        activeTrade.exitPrice = latestCandle.close;
-        const diff =
-          activeTrade.type === "BUY"
-            ? latestCandle.close - activeTrade.entryPrice
-            : activeTrade.entryPrice - latestCandle.close;
-        activeTrade.netPips = Number((diff / pipSize).toFixed(1));
-        allTrades.push(activeTrade);
-      }
-
-      const lastWeekStart = currentWeekStart - 7 * 86400;
-
-      const weeklyTrades = allTrades.filter((t) => t.entryTime >= currentWeekStart);
-      const lastWeekTrades = allTrades.filter(
-        (t) => t.entryTime >= lastWeekStart && t.entryTime < currentWeekStart
-      );
-
-      const weekCandles = cleanedCandles.filter((c) => c.time >= currentWeekStart);
-      const uniqueDays = [...new Set(weekCandles.map((c) => getDayKeyUTC(c.time)))];
-      const lastDayKey = uniqueDays.length > 0 ? uniqueDays[uniqueDays.length - 1] : null;
-      const lastDayTrades = lastDayKey
-        ? allTrades.filter((t) => getDayKeyUTC(t.entryTime) === lastDayKey)
-        : [];
-
-      return {
-        cleanedCandles,
-        fastLineData,
-        slowLineData,
-        markers,
-        weeklyTrades,
-        weeklySummary: summarizeTrades(weeklyTrades),
-        lastWeekSummary: summarizeTrades(lastWeekTrades),
-        lastDaySummary: {
-          ...summarizeTrades(lastDayTrades),
-          dayLabel: lastDayKey || "--",
-        },
-        latestSignal: weeklyTrades.length > 0
-          ? weeklyTrades[weeklyTrades.length - 1]
-          : (allTrades.length > 0 ? allTrades[allTrades.length - 1] : null),
-      };
-    }
-
-    // ==========================================
-    // FETCH DATA FROM TWELVE DATA API
-    // ==========================================
-    function showBanner(msg, isError = false) {
-      const banner = document.getElementById("statusBanner");
-      banner.textContent = msg;
-      banner.className = `rounded-lg px-4 py-2.5 text-xs sm:text-sm border ${
-        isError
-          ? "bg-red-950/70 border-red-800 text-red-200"
-          : "bg-emerald-950/70 border-emerald-700 text-emerald-200"
+      const pnlEl = document.getElementById("totalPnlDisplay");
+      pnlEl.textContent = formatPips(stats.totalPnl);
+      pnlEl.className = `mt-1 text-2xl font-extrabold ${
+        stats.totalPnl >= 0 ? "text-emerald-400" : "text-red-400"
       }`;
-      banner.classList.remove("hidden");
-    }
 
-    async function fetchCandles(interval = "15min") {
-      const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(
-        SYMBOL
-      )}&interval=${interval}&outputsize=500&apikey=${API_KEY}`;
+      document.getElementById("totalMaxMoveDisplay").textContent = `+${stats.totalMaxMove.toFixed(1)} pips`;
+      document.getElementById("winRateDisplay").textContent = `${stats.winRate}%`;
+      document.getElementById("winLossDisplay").textContent = `${stats.wins}W / ${stats.losses}L`;
+      document.getElementById("totalTradesDisplay").textContent = `${stats.count}`;
+      document.getElementById("ledgerBadge").textContent = `${stats.count} ${stats.count === 1 ? "Trade" : "Trades"}`;
 
-      const res = await fetch(url);
-      const data = await res.json();
+      const mondayStr = new Date(getMondayTimestamp()).toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "short",
+      });
+      document.getElementById("weekRangeDisplay").textContent = `Since Mon, ${mondayStr}`;
 
-      if (data.status === "error" || !Array.isArray(data.values)) {
-        throw new Error(data.message || "API data fetch failed");
-      }
-
-      return data.values
-        .slice()
-        .reverse()
-        .map((item) => {
-          const iso = item.datetime.includes(" ")
-            ? item.datetime.replace(" ", "T") + "Z"
-            : item.datetime + "T00:00:00Z";
-          return {
-            time: Math.floor(new Date(iso).getTime() / 1000),
-            open: parseFloat(item.open),
-            high: parseFloat(item.high),
-            low: parseFloat(item.low),
-            close: parseFloat(item.close),
-          };
-        });
-    }
-
-    // ==========================================
-    // RENDER DASHBOARD & WEEKLY LEDGER
-    // ==========================================
-    function setPnlText(el, pips) {
-      el.textContent = `${pips >= 0 ? "+" : ""}${pips} pips`;
-      el.className = `mt-1 text-2xl font-extrabold ${
-        pips >= 0 ? "text-emerald-400" : "text-red-400"
-      }`;
-    }
-
-    function renderDashboard(rawCandles, tfLabel) {
-      const result = runMZATradingLogic(rawCandles, 12, 21, PIP_SIZE);
-      const candlesToDraw = result.cleanedCandles.length > 0 ? result.cleanedCandles : rawCandles;
-      const lastCandle = candlesToDraw[candlesToDraw.length - 1];
-
-      document.getElementById("chartTitleLabel").textContent =
-        `XAU/USD (${tfLabel}) • EMA 12 (Thin) & EMA 21 (Thick)`;
-
-      candleSeries.setData(candlesToDraw);
-      fastEmaSeries.setData(result.fastLineData);
-      slowEmaSeries.setData(result.slowLineData);
-      candleSeries.setMarkers(result.markers);
-      chart.timeScale().fitContent();
-
-      const lastFast = result.fastLineData[result.fastLineData.length - 1];
-      const lastSlow = result.slowLineData[result.slowLineData.length - 1];
-      if (lastFast && lastSlow) {
-        const bullish = lastFast.value >= lastSlow.value;
-        const emaEl = document.getElementById("emaStateText");
-        emaEl.textContent = bullish
-          ? "Bullish (EMA 12 >= EMA 21) • 1 Pip = $0.10"
-          : "Bearish (EMA 12 < EMA 21) • 1 Pip = $0.10";
-        emaEl.className = `text-xs font-medium ${bullish ? "text-emerald-400" : "text-red-400"}`;
-      }
-
-      if (result.latestSignal) {
-        const sig = result.latestSignal;
-        const typeEl = document.getElementById("latestSignalType");
-        typeEl.textContent = sig.type;
-        typeEl.className = `text-2xl font-extrabold ${
-          sig.type === "BUY" ? "text-emerald-400" : "text-red-400"
-        }`;
-
-        document.getElementById("latestSignalTime").textContent = formatTimestamp(sig.entryTime);
-        document.getElementById("latestSignalEntry").textContent = `$${sig.entryPrice.toFixed(2)}`;
-        document.getElementById("latestSignalLive").textContent = `$${lastCandle.close.toFixed(2)}`;
-
-        const runEl = document.getElementById("latestSignalRunningPips");
-        runEl.textContent = `${sig.netPips >= 0 ? "+" : ""}${sig.netPips} pips`;
-        runEl.className = `text-xs font-bold px-2 py-0.5 rounded ${
-          sig.netPips >= 0
-            ? "bg-emerald-500/20 text-emerald-300"
-            : "bg-red-500/20 text-red-300"
-        }`;
-
-        triggerSignalNotification(sig, tfLabel);
-      }
-
-      const w = result.weeklySummary;
-      setPnlText(document.getElementById("weeklyTotalPnl"), w.totalPnlPips);
-      document.getElementById("weeklyStatsSub").textContent =
-        `${w.wins}W / ${w.losses}L • Max: +${w.totalMaxMovePips} pips`;
-      document.getElementById("weeklyTradeCount").textContent = `${w.count} Trades`;
-
-      const lw = result.lastWeekSummary;
-      setPnlText(document.getElementById("lastWeekTotalPnl"), lw.totalPnlPips);
-      document.getElementById("lastWeekStatsSub").textContent =
-        `${lw.count} Trades (${lw.wins}W/${lw.losses}L) • Max: +${lw.totalMaxMovePips}p`;
-
-      const ld = result.lastDaySummary;
-      setPnlText(document.getElementById("lastDayTotalPnl"), ld.totalPnlPips);
-      document.getElementById("lastDayStatsSub").textContent =
-        `${ld.dayLabel} (${ld.count}T) • Max: +${ld.totalMaxMovePips}p`;
-
-      const tbody = document.getElementById("weeklyTradesBody");
-      if (result.weeklyTrades.length === 0) {
+      const tbody = document.getElementById("tradesTableBody");
+      if (trades.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="9" class="py-6 text-center text-slate-500">
-              Current week mein abhi tak koi EMA 12/21 trade record nahi hui.
+            <td colspan="7" class="py-6 text-center text-slate-500">
+              Upar form mein trade ka result enter karein — record yahan show hoga.
             </td>
           </tr>`;
         return;
       }
 
-      tbody.innerHTML = result.weeklyTrades
+      tbody.innerHTML = trades
         .slice()
         .reverse()
-        .map((t, idx) => {
-          const isBuy = t.type === "BUY";
-          const isProfit = t.netPips >= 0;
+        .map((t, revIdx) => {
+          const num = trades.length - revIdx;
+          const isBuy = t.side === "BUY";
+          const isWin = Number(t.pips) >= 0;
           return `
             <tr class="hover:bg-slate-800/40 transition">
-              <td class="py-2.5 px-3 text-slate-400">${result.weeklyTrades.length - idx}</td>
-              <td class="py-2.5 px-3 font-bold ${isBuy ? "text-emerald-400" : "text-red-400"}">
-                ${t.type}
+              <td class="py-2.5 px-3 text-slate-400">${num}</td>
+              <td class="py-2.5 px-3 text-slate-300 whitespace-nowrap">${formatTime(t.timestamp)}</td>
+              <td class="py-2.5 px-3 font-bold ${isBuy ? "text-emerald-400" : "text-red-400"}">${t.side}</td>
+              <td class="py-2.5 px-3 font-mono font-bold ${isWin ? "text-emerald-400" : "text-red-400"}">
+                ${formatPips(t.pips)}
               </td>
-              <td class="py-2.5 px-3 text-slate-300 whitespace-nowrap">${formatTimestamp(t.entryTime)}</td>
-              <td class="py-2.5 px-3 font-mono">$${t.entryPrice.toFixed(2)}</td>
-              <td class="py-2.5 px-3 font-mono text-amber-300">$${t.peakPrice.toFixed(2)}</td>
-              <td class="py-2.5 px-3 font-bold text-amber-400">+${t.maxMovePips}p</td>
-              <td class="py-2.5 px-3 font-mono">$${t.exitPrice.toFixed(2)}</td>
-              <td class="py-2.5 px-3 font-bold ${isProfit ? "text-emerald-400" : "text-red-400"}">
-                ${isProfit ? "+" : ""}${t.netPips}p
+              <td class="py-2.5 px-3 font-mono text-amber-300">
+                ${Number(t.maxMove) > 0 ? `+${Number(t.maxMove).toFixed(1)} pips` : "--"}
               </td>
-              <td class="py-2.5 px-3">
-                <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${
-                  t.status === "OPEN"
-                    ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                    : "bg-slate-800 text-slate-400"
-                }">
-                  ${t.status}
-                </span>
+              <td class="py-2.5 px-3 text-slate-300">${t.note ? escapeHtml(t.note) : "--"}</td>
+              <td class="py-2.5 px-3 text-right">
+                <button onclick="deleteTrade('${t.id}')" class="text-xs text-slate-400 hover:text-red-400 px-2 py-1 rounded hover:bg-slate-800 cursor-pointer">
+                  Delete
+                </button>
               </td>
             </tr>
           `;
@@ -623,31 +244,172 @@
         .join("");
     }
 
-    async function loadApp() {
-      const selectEl = document.getElementById("timeframeSelect");
-      const tf = selectEl.value;
-      const tfLabel = selectEl.options[selectEl.selectedIndex].text;
-      const btn = document.getElementById("refreshBtn");
-      btn.textContent = "Loading...";
-      btn.disabled = true;
-
-      try {
-        const candles = await fetchCandles(tf);
-        renderDashboard(candles, tfLabel);
-      } catch (err) {
-        showBanner(`API Error: ${err.message}`, true);
-      } finally {
-        btn.textContent = "Refresh";
-        btn.disabled = false;
-      }
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      }[m]));
     }
 
-    document.getElementById("refreshBtn").addEventListener("click", loadApp);
-    document.getElementById("timeframeSelect").addEventListener("change", loadApp);
-    document.getElementById("notifyBtn").addEventListener("click", toggleNotifications);
+    function deleteTrade(id) {
+      const updated = loadTrades().filter((t) => t.id !== id);
+      saveTrades(updated);
+      renderAll();
+    }
 
-    loadApp();
-    setInterval(loadApp, 60000);
+    document.getElementById("tradeForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const side = document.getElementById("sideInput").value;
+      const pipsRaw = parseFloat(document.getElementById("pipsInput").value);
+      const maxMoveRaw = parseFloat(document.getElementById("maxMoveInput").value);
+      const note = document.getElementById("noteInput").value.trim();
+
+      if (Number.isNaN(pipsRaw)) return;
+
+      const trades = loadTrades();
+      trades.push({
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        timestamp: Date.now(),
+        side,
+        pips: pipsRaw,
+        maxMove: Number.isNaN(maxMoveRaw) ? Math.max(0, pipsRaw) : maxMoveRaw,
+        note,
+      });
+
+      saveTrades(trades);
+      document.getElementById("pipsInput").value = "";
+      document.getElementById("maxMoveInput").value = "";
+      document.getElementById("noteInput").value = "";
+      document.getElementById("pipsInput").focus();
+      renderAll();
+    });
+
+    document.getElementById("clearWeekBtn").addEventListener("click", () => {
+      if (confirm("Kya aap is hafte ka saara record clear karna chahte hain?")) {
+        saveTrades([]);
+        renderAll();
+      }
+    });
+
+    // ==========================================
+    // GENERATE & DOWNLOAD WEEKLY SUMMARY PICTURE (PNG)
+    // ==========================================
+    document.getElementById("downloadPngBtn").addEventListener("click", () => {
+      const trades = loadTrades();
+      const stats = getWeeklyStats(trades);
+
+      const width = 900;
+      const rowHeight = 46;
+      const headerHeight = 250;
+      const footerHeight = 60;
+      const rowsToDraw = Math.max(trades.length, 1);
+      const height = headerHeight + rowsToDraw * rowHeight + footerHeight;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+
+      // Background
+      ctx.fillStyle = "#090d16";
+      ctx.fillRect(0, 0, width, height);
+
+      // Header Card
+      ctx.fillStyle = "#111827";
+      ctx.fillRect(32, 28, width - 64, 185);
+      ctx.strokeStyle = "#1f2937";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(32, 28, width - 64, 185);
+
+      // Brand Title
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "bold 30px sans-serif";
+      ctx.fillText("MZA TRADING ZONE — WEEKLY RECORD", 56, 74);
+
+      ctx.fillStyle = "#9ca3af";
+      ctx.font = "16px sans-serif";
+      ctx.fillText(`Generated: ${new Date().toLocaleString("en-GB")}`, 56, 104);
+
+      // Stats Row inside Header
+      ctx.fillStyle = stats.totalPnl >= 0 ? "#34d399" : "#f87171";
+      ctx.font = "bold 34px monospace";
+      ctx.fillText(`Net PnL: ${formatPips(stats.totalPnl)}`, 56, 158);
+
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "bold 22px monospace";
+      ctx.fillText(`Max Move: +${stats.totalMaxMove.toFixed(1)} pips`, 56, 192);
+
+      ctx.fillStyle = "#e5e7eb";
+      ctx.font = "bold 20px sans-serif";
+      ctx.fillText(`Trades: ${stats.count} (${stats.wins}W / ${stats.losses}L)`, 470, 158);
+      ctx.fillText(`Win Rate: ${stats.winRate}%`, 470, 190);
+
+      // Table Header
+      const tableTop = 236;
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(32, tableTop, width - 64, 38);
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "bold 14px sans-serif";
+      ctx.fillText("#", 48, tableTop + 24);
+      ctx.fillText("TIME", 95, tableTop + 24);
+      ctx.fillText("SIDE", 265, tableTop + 24);
+      ctx.fillText("RESULT", 365, tableTop + 24);
+      ctx.fillText("MAX MOVE", 525, tableTop + 24);
+      ctx.fillText("NOTE", 685, tableTop + 24);
+
+      // Rows
+      if (trades.length === 0) {
+        ctx.fillStyle = "#6b7280";
+        ctx.font = "16px sans-serif";
+        ctx.fillText("No trades recorded this week.", 56, tableTop + 72);
+      } else {
+        trades
+          .slice()
+          .reverse()
+          .forEach((t, idx) => {
+            const y = tableTop + 38 + idx * rowHeight;
+            ctx.fillStyle = idx % 2 === 0 ? "#0f172a" : "#111827";
+            ctx.fillRect(32, y, width - 64, rowHeight);
+
+            ctx.fillStyle = "#94a3b8";
+            ctx.font = "15px monospace";
+            ctx.fillText(`${trades.length - idx}`, 48, y + 28);
+
+            ctx.fillStyle = "#cbd5e1";
+            ctx.font = "15px sans-serif";
+            ctx.fillText(formatTime(t.timestamp), 95, y + 28);
+
+            ctx.fillStyle = t.side === "BUY" ? "#34d399" : "#f87171";
+            ctx.font = "bold 15px sans-serif";
+            ctx.fillText(t.side, 265, y + 28);
+
+            ctx.fillStyle = Number(t.pips) >= 0 ? "#34d399" : "#f87171";
+            ctx.font = "bold 15px monospace";
+            ctx.fillText(formatPips(t.pips), 365, y + 28);
+
+            ctx.fillStyle = "#fbbf24";
+            ctx.font = "15px monospace";
+            ctx.fillText(Number(t.maxMove) > 0 ? `+${Number(t.maxMove).toFixed(1)}p` : "--", 525, y + 28);
+
+            ctx.fillStyle = "#e2e8f0";
+            ctx.font = "15px sans-serif";
+            ctx.fillText((t.note || "--").slice(0, 18), 685, y + 28);
+          });
+      }
+
+      // Trigger PNG Download
+      const link = document.createElement("a");
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      link.download = `MZA-Trading-Zone-Weekly-${dateStamp}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    renderAll();
   </script>
 </body>
 </html>
